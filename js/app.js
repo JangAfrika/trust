@@ -225,6 +225,7 @@ const App = (() => {
 
   function setUser(u) {
     user = u;
+    Session.cacheUser(u);
     document.getElementById('bt-user-name').textContent = u.fullName;
     document.getElementById('bt-user-email').textContent = u.email;
     document.getElementById('bt-avatar').textContent = Utils.initials(u.fullName);
@@ -262,7 +263,8 @@ const App = (() => {
     Subscription.captureReturn(); // back from Wave or the card page
     const kind = document.body.dataset.page || 'app';
     const session = Session.get();
-    document.getElementById('bt-splash').classList.add('is-hidden');
+    // Signed-in pages keep the loading screen until the menu can be shown, so they never flash blank.
+    if (kind !== 'app') hideSplash();
 
     // The public website. Old links such as index.html#/projects open the right page.
     if (kind === 'site') {
@@ -292,22 +294,42 @@ const App = (() => {
       }
     }
 
-    // A signed-in page.
+    // A signed-in page. With the profile saved by the previous page, the menu and
+    // the page open at once while the server confirms who is signed in; the
+    // first page after signing in waits behind the loading screen instead.
     if (!session) return Pages.toLogin();
+    const cached = Session.cachedUser();
+    const fresh = Api.call('getUser');
+    fresh.catch(() => { /* handled below */ });
     try {
-      const { data } = await Api.call('getUser');
-      enterShell(data);
-      UI.replayToasts();
-      await route();
+      if (cached) {
+        enterShell(cached);
+        hideSplash();
+        UI.replayToasts();
+        const routing = route();
+        const { data } = await fresh;
+        const changed = JSON.stringify(data) !== JSON.stringify(cached);
+        setUser(data);
+        if (changed) { await routing; await route(); } else await routing;
+      } else {
+        const { data } = await fresh;
+        enterShell(data);
+        hideSplash();
+        UI.replayToasts();
+        await route();
+      }
       Notifications.refreshCount();
       Live.start();
     } catch (err) {
+      hideSplash();
       if (err.code !== 'UNAUTHENTICATED') {
         document.getElementById('bt-app-root').hidden = false;
         document.getElementById('bt-content').innerHTML = UI.errorState(err);
       }
     }
   }
+
+  function hideSplash() { document.getElementById('bt-splash').classList.add('is-hidden'); }
 
   async function logout() {
     Live.stop();

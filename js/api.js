@@ -47,13 +47,44 @@ const Session = (() => {
 
   function clear() {
     memory = null;
-    stores().forEach((s) => { try { s.removeItem(KEY); } catch (e) { /* ignore */ } });
+    stores().forEach((s) => { try { s.removeItem(KEY); s.removeItem(USER_KEY); } catch (e) { /* ignore */ } });
+  }
+
+  /*
+   * The signed-in person's own profile (name, roles, permissions) is kept
+   * next to the session so the next page can show its menu at once instead
+   * of a blank screen while the server is asked again. It is only used to
+   * draw the screen: the server still checks every request, and the copy is
+   * replaced by the server's answer a moment later on every page.
+   */
+  const USER_KEY = KEY + ':user';
+  const tokenTail = () => { const t = (get() || memory || {}).token; return t ? String(t).slice(-16) : ''; };
+
+  function cacheUser(user) {
+    const tail = tokenTail();
+    if (!tail || !user) return;
+    const raw = JSON.stringify({ t: tail, u: user });
+    stores().forEach((s) => { try { s.setItem(USER_KEY, raw); } catch (e) { /* storage full or blocked */ } });
+  }
+
+  function cachedUser() {
+    const tail = tokenTail();
+    if (!tail) return null;
+    for (const store of stores()) {
+      try {
+        const c = JSON.parse(store.getItem(USER_KEY) || 'null');
+        if (c && c.t === tail && c.u && Array.isArray(c.u.permissions)) return c.u;
+      } catch (e) { /* ignore */ }
+    }
+    return null;
   }
 
   return {
     get: () => get() || memory,
     set,
     clear,
+    cacheUser,
+    cachedUser,
     token: () => { const s = get() || memory; return s ? s.token : null; }
   };
 })();

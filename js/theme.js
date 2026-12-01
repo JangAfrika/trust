@@ -64,3 +64,19 @@ const Theme = (() => {
 
   return { choice, current, set, toggle, bind, apply };
 })();
+
+/*
+ * Moving between pages: when this browser already holds the signed-in
+ * person's saved menu (see Session in api.js), the page frame is drawn at
+ * once instead of the full-screen loading screen, so switching pages never
+ * flashes blank. Only a CSS class is set here; nothing is read or trusted.
+ */
+(() => {
+  try {
+    [window.localStorage, window.sessionStorage].forEach((store) => {
+      for (let i = 0; store && i < store.length; i++) {
+        if (/\.session:user$/.test(store.key(i) || '')) document.documentElement.classList.add('bt-warm');
+      }
+    });
+  } catch (e) { /* storage blocked: the loading screen is shown as before */ }
+})();
