@@ -1,5 +1,5 @@
 /**
- * Balance Trust — accessibility helpers, loaded in <head> so the reader's
+ * Trust Balance — accessibility helpers, loaded in <head> so the reader's
  * text size and contrast choices apply before the page is drawn.
  *
  * - Text size (90% to 140%) and stronger contrast, remembered per browser.

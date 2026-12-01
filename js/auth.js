@@ -1,5 +1,5 @@
 /**
- * Balance Trust — signed-out screens: sign in, create account, verify email,
+ * Trust Balance — signed-out screens: sign in, create account, verify email,
  * forgot password and reset password. All checks that matter happen on the
  * server; this module only collects input and shows results.
  */
@@ -19,8 +19,8 @@ const Auth = (() => {
         <div>
           <span class="bt-brand" data-brand>
             <img class="bt-brand__logo" src="assets/logo.png" alt="">
-            <span class="bt-brand__mono" aria-hidden="true">BT</span>
-            <span class="bt-brand__name">BALANCE TRUST<small>Build · Supervise · Manage</small></span>
+            <span class="bt-brand__mono" aria-hidden="true">TB</span>
+            <span class="bt-brand__name">TRUST BALANCE<small>Build · Supervise · Manage</small></span>
           </span>
           <h1 class="mt-5">Trust through <em>visibility</em>, accountability and control.</h1>
           <ul class="bt-auth__pillars">${PILLARS.map(([icon, title, text]) => raw(html`<li><i class="bi bi-${icon}" aria-hidden="true"></i><span><strong class="text-white">${title}.</strong> ${text}</span></li>`))}</ul>
@@ -36,7 +36,7 @@ const Auth = (() => {
   }
 
   const VIEWS = {
-    login: (o) => html`<h2>Sign in</h2><p class="text-muted mb-4">Welcome back. Sign in to your Balance Trust account.</p>
+    login: (o) => html`<h2>Sign in</h2><p class="text-muted mb-4">Welcome back. Sign in to your Trust Balance account.</p>
       ${raw(alertBox(o.alertType || 'error', o.alert))}
       <form id="bt-auth-form" novalidate>
         <div class="mb-3"><label class="form-label" for="f-login">Email or phone</label><input class="form-control" id="f-login" name="login" type="text" autocomplete="username" data-rules="required login" value="${o.login || o.email || ''}"><div class="form-text">Use a phone number with its country code, e.g. +220 700 0000.</div></div>
@@ -47,7 +47,7 @@ const Auth = (() => {
         </div>
         <button class="btn btn-primary w-100" type="submit">Sign in</button>
       </form>
-      <p class="bt-auth__switch">New to Balance Trust? <a href="#" data-view="signup">Create an account</a></p>`,
+      <p class="bt-auth__switch">New to Trust Balance? <a href="#" data-view="signup">Create an account</a></p>`,
 
     signup: (o) => html`<h2>Create your account</h2><p class="text-muted mb-4">Register to buy a block and follow your projects.</p>
       ${raw(alertBox('error', o.alert))}
@@ -82,7 +82,7 @@ const Auth = (() => {
         <label class="form-label" for="f-key">Paid in cash at our office? Enter your activation key</label>
         <div class="d-flex gap-2"><input class="form-control text-uppercase" id="f-key" name="key" autocomplete="off" maxlength="40" placeholder="BT-XXXX-XXXX-XXXX" data-rules="required"><button class="btn btn-outline-primary text-nowrap" type="submit">Activate</button></div>
       </form>
-      <p class="small text-muted mt-4 mb-0"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>You pay on the Wave or card payment page. Balance Trust never sees your card number or Wave PIN.</p>
+      <p class="small text-muted mt-4 mb-0"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>You pay on the Wave or card payment page. Trust Balance never sees your card number or Wave PIN.</p>
       <p class="bt-auth__switch"><a href="#" data-view="login">Back to sign in</a></p>`,
 
     verify: (o) => html`<h2>Verify your email</h2><p class="text-muted mb-4">We sent a 6-digit code to <strong>${o.email || 'your email'}</strong>. Enter it below to activate your account.</p>
@@ -102,6 +102,13 @@ const Auth = (() => {
       </form>
       <p class="bt-auth__switch">Have a code already? <a href="#" data-view="reset">Enter it</a> · <a href="#" data-view="login">Back to sign in</a></p>`,
 
+    twostep: (o) => html`<h2>Enter your sign-in code</h2><p class="text-muted mb-4">Staff accounts confirm each sign-in with a code sent by email.</p>
+      ${raw(alertBox(o.alertType || 'info', o.alert))}
+      <form id="bt-auth-form" novalidate>
+        <div class="mb-4"><label class="form-label" for="f-code">Sign-in code</label><input class="form-control" id="f-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-rules="required code"><div class="form-text">The code expires after 10 minutes.</div></div>
+        <button class="btn btn-primary w-100" type="submit">Finish signing in</button>
+      </form>
+      <p class="bt-auth__switch"><a href="#" data-view="login">Back to sign in</a></p>`,
     reset: (o) => html`<h2>Choose a new password</h2><p class="text-muted mb-4">Enter the code from your email and a new password.</p>
       ${raw(alertBox(o.alertType || 'info', o.alert))}
       <form id="bt-auth-form" novalidate>
@@ -116,8 +123,25 @@ const Auth = (() => {
 
   const SUBMIT = {
     login: async (v) => {
-      const { data } = await Api.call('login', { login: v.login, password: v.password, userAgent: navigator.userAgent });
+      let data;
+      try {
+        ({ data } = await Api.call('login', { login: v.login, password: v.password, userAgent: navigator.userAgent }));
+      } catch (err) {
+        if (err.code !== 'TWO_STEP_REQUIRED') throw err;
+        // Kept only in memory, only until the code is entered.
+        pending = { login: v.login, password: v.password, remember: !!v.remember };
+        show('twostep', { alert: err.message });
+        return;
+      }
       Session.set({ token: data.token, expiresAt: data.expiresAt, user: data.user }, !!v.remember);
+      App.start();
+    },
+    twostep: async (v) => {
+      if (!pending) { show('login', { alert: 'Please sign in again.', alertType: 'info' }); return; }
+      const { data } = await Api.call('login', { login: pending.login, password: pending.password, code: v.code, userAgent: navigator.userAgent });
+      const remember = pending.remember;
+      pending = null;
+      Session.set({ token: data.token, expiresAt: data.expiresAt, user: data.user }, remember);
       App.start();
     },
     signup: async (v) => {
@@ -148,7 +172,8 @@ const Auth = (() => {
     }
   };
 
-  const LOADING = { login: 'Signing in…', signup: 'Creating account…', verify: 'Verifying…', forgot: 'Sending…', reset: 'Saving…', pay: 'Checking…' };
+  let pending = null; // sign-in waiting for its two-step code
+  const LOADING = { twostep: 'Signing in…', login: 'Signing in…', signup: 'Creating account…', verify: 'Verifying…', forgot: 'Sending…', reset: 'Saving…', pay: 'Checking…' };
 
   /* After paying: a new account still verifies its email; anyone else signs in. */
   const VERIFY_KEY = 'bt.verifyAfterPay';

@@ -1,5 +1,5 @@
 /**
- * Balance Trust — light / dark mode. Loaded in <head> so the right scheme is
+ * Trust Balance — light / dark mode. Loaded in <head> so the right scheme is
  * applied before the page paints. The choice ('light', 'dark' or 'system')
  * is remembered in this browser; 'system' follows the device setting.
  */

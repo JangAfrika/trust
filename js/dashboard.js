@@ -1,5 +1,5 @@
 /**
- * Balance Trust — dashboard: who is signed in, their projects, what needs
+ * Trust Balance — dashboard: who is signed in, their projects, what needs
  * their attention, what they can do next and their financial position.
  */
 const Dashboard = (() => {
@@ -13,7 +13,10 @@ const Dashboard = (() => {
 
   function quickActions() {
     const actions = [
-      App.can('block.purchase') && ['#/blocks', 'bag-plus', 'Buy a Block'],
+      App.can('block.purchase') && ['#/blocks', 'grid-3x3-gap', 'Request a service'],
+      ['#/messages', 'chat-dots', 'Messages'],
+      App.can('finance.view.own', 'finance.view.all') && ['#/quotations', 'file-earmark-text', 'Quotations'],
+      ['#/complaints', 'exclamation-diamond', 'Complaints'],
       ['#/projects', 'buildings', 'View Projects'],
       App.can('document.view') && ['#/documents', 'folder2-open', 'View Documents'],
       App.can('finance.view.own', 'finance.view.all') && ['#/invoices', 'receipt', 'Invoices'],
@@ -55,6 +58,8 @@ const Dashboard = (() => {
       UI.statCard({ label: 'Completed', value: s.completedProjects, icon: 'check2-circle', tone: 'green', href: '#/projects/completed' }),
       UI.statCard({ label: 'Pending approvals', value: s.pendingApprovals, icon: 'hourglass-split', tone: s.pendingApprovals ? 'gold' : '', hint: s.pendingApprovals ? 'Awaiting your authorization' : 'Nothing waiting on you' }),
       s.outstandingPayments ? UI.statCard({ label: 'Outstanding', value: outstandingValue(s.outstandingPayments), icon: 'receipt', tone: s.outstandingPayments.length ? 'red' : '', href: '#/invoices' }) : '',
+      UI.statCard({ label: 'Unread messages', value: s.unreadMessages || 0, icon: 'chat-dots', tone: s.unreadMessages ? 'gold' : '', href: '#/messages' }),
+      s.openComplaints ? UI.statCard({ label: 'Open complaints', value: s.openComplaints, icon: 'exclamation-diamond', href: '#/complaints' }) : '',
       UI.statCard({ label: 'Documents', value: s.documents, icon: 'folder2-open', href: '#/documents' }),
       UI.statCard({ label: 'Unread notifications', value: s.unreadNotifications, icon: 'bell', href: '#/notifications' })
     ].join('');
@@ -63,17 +68,17 @@ const Dashboard = (() => {
       ? '<div class="bt-grid bt-grid--cards">' + data.projects.map(UI.projectCard).join('') + '</div>'
       : '<div class="bt-card">' + UI.emptyState({
         icon: 'buildings', title: 'No projects yet',
-        text: 'You have not created or purchased a project block.',
-        actionHref: App.can('block.purchase') ? '#/blocks' : '', actionLabel: 'Buy a Block'
+        text: 'You have not requested a service yet.',
+        actionHref: App.can('block.purchase') ? '#/blocks' : '', actionLabel: 'See services'
       }) + '</div>';
 
     const attention = data.attention.length
-      ? '<ul class="bt-list">' + data.attention.map((a) => html`<li class="bt-list__item"><span class="bt-list__icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><div class="bt-list__body"><p class="bt-list__title">${a.title}</p><p class="bt-list__text">Project ${a.projectId}</p></div><a class="btn btn-sm btn-accent" href="#/projects/${encodeURIComponent(a.projectId)}/${a.tab || 'overview'}">Review</a></li>`).join('') + '</ul>'
+      ? '<ul class="bt-list">' + data.attention.map((a) => html`<li class="bt-list__item"><span class="bt-list__icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><div class="bt-list__body"><p class="bt-list__title">${a.title}</p><p class="bt-list__text">Project ${a.projectId}</p></div><a class="btn btn-sm btn-accent" href="#/projects/${encodeURIComponent(a.projectId)}/${a.tab || 'overview'}">${a.action || 'Review'}</a></li>`).join('') + '</ul>'
       : '<p class="text-muted px-4 py-3 mb-0">Nothing needs your attention right now.</p>';
 
     el.innerHTML = html`
       ${raw(Pages.switcher(App.user(), 'client-dashboard'))}
-      ${raw(UI.pageHeader({ title: 'Welcome, ' + firstName, subtitle: 'Here is where your projects stand today.', actions: App.can('block.purchase') ? '<a class="btn btn-accent" href="#/blocks"><i class="bi bi-bag-plus me-2" aria-hidden="true"></i>Buy a Block</a>' : '' }))}
+      ${raw(UI.pageHeader({ title: 'Welcome, ' + firstName, subtitle: 'Here is where your projects stand today.', actions: App.can('block.purchase') ? '<a class="btn btn-accent" href="#/blocks"><i class="bi bi-grid-3x3-gap me-2" aria-hidden="true"></i>Request a service</a>' : '' }))}
       <section class="bt-grid bt-grid--stats mb-4" aria-label="Summary">${raw(stats)}</section>
       <div class="bt-grid bt-grid--split">
         <section aria-labelledby="h-projects">

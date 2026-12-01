@@ -1,5 +1,5 @@
 /**
- * Balance Trust — the details each block needs (its own table).
+ * Trust Balance — the details each block needs (its own table).
  *
  * The client answers their part once, when requesting the block; staff add
  * theirs (site survey, inspection, plan of work) in the same table. Everyone

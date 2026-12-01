@@ -1,9 +1,19 @@
 /**
- * Balance Trust — notifications centre and the unread badge.
+ * Trust Balance — notifications centre and the unread badge.
  */
 const Notifications = (() => {
   const { html } = Utils;
-  const ICONS = { account: 'person-check', project: 'buildings', payment: 'cash', invoice: 'receipt', stage: 'flag', document: 'file-earmark-text', maintenance: 'tools', rent: 'house' };
+  const ICONS = { account: 'person-check', project: 'buildings', payment: 'cash', invoice: 'receipt', stage: 'flag', document: 'file-earmark-text', maintenance: 'tools', rent: 'house', message: 'chat-dots', complaint: 'exclamation-diamond', quotation: 'file-earmark-text', finance: 'cash-stack', expense: 'receipt-cutoff' };
+
+  /** Where a notification leads, when it is about one record. */
+  function linkOf(n) {
+    const id = n.relatedRecordId;
+    if (!id) return '';
+    if (n.type === 'message') return Pages.href('messages/' + id, App.user());
+    if (n.type === 'complaint') return Pages.href('complaints/' + id, App.user());
+    if (/^PRJ-/.test(id)) return Pages.href('projects/' + id + (n.type === 'quotation' ? '/quotations' : n.type === 'expense' ? '/expenses' : ''), App.user());
+    return '';
+  }
 
   async function refreshCount() {
     try {
@@ -15,7 +25,7 @@ const Notifications = (() => {
   function item(n) {
     return html`<li class="bt-list__item ${n.read ? '' : 'is-unread'}">
       <span class="bt-list__icon"><i class="bi bi-${ICONS[n.type] || 'bell'}" aria-hidden="true"></i></span>
-      <div class="bt-list__body"><p class="bt-list__title">${n.title}</p><p class="bt-list__text">${n.message}</p></div>
+      <div class="bt-list__body"><p class="bt-list__title">${linkOf(n) ? Utils.raw(html`<a href="${linkOf(n)}">${n.title}</a>`) : n.title}</p><p class="bt-list__text">${n.message}</p></div>
       <div class="text-end"><div class="bt-list__time">${Utils.timeAgo(n.createdAt)}</div>
       ${n.read ? '' : Utils.raw(html`<button type="button" class="btn btn-link btn-sm p-0" data-read="${n.notificationId}">Mark as read</button>`)}</div>
     </li>`;

@@ -1,5 +1,5 @@
 /**
- * Balance Trust — Reports. The server decides which reports a person may run
+ * Trust Balance — Reports. The server decides which reports a person may run
  * and builds each one only from records they may see; this page shows the
  * table, a simple bar chart of one column, and offers CSV export and print.
  */

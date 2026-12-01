@@ -1,5 +1,5 @@
 /**
- * Balance Trust — install the app on a phone, tablet or computer.
+ * Trust Balance — install the app on a phone, tablet or computer.
  *
  * - Registers the service worker (sw.js), which makes the app installable.
  * - Shows a small pop-up offering to install it. Android, Chrome and Edge
@@ -46,7 +46,7 @@ const Install = (() => {
     banner.setAttribute('aria-labelledby', 'bt-install-title');
     banner.innerHTML = `<img src="${Pages.url('assets/icon-192.png')}" alt="" class="bt-install__icon" width="48" height="48">
       <div class="bt-install__text">
-        <h2 id="bt-install-title" class="bt-install__title">Install Balance Trust</h2>
+        <h2 id="bt-install-title" class="bt-install__title">Install Trust Balance</h2>
         <p class="bt-install__desc">${deferred ? 'Add the app to your device. It opens in its own window, straight from your home screen or desktop.' : 'Add the app to your home screen:'}</p>
         ${deferred ? '' : iosSteps}
       </div>
@@ -110,7 +110,7 @@ const Install = (() => {
     deferred = null;
     hide();
     refreshSettings();
-    if (window.UI) UI.toast('success', 'Balance Trust is installed. You can open it from your home screen or desktop.');
+    if (window.UI) UI.toast('success', 'Trust Balance is installed. You can open it from your home screen or desktop.');
   });
   window.addEventListener('offline', () => { if (window.UI) UI.toast('error', 'You are offline. Changes cannot be saved until the connection is back.', 8000); });
   window.addEventListener('online', () => { if (window.UI) UI.toast('success', 'You are back online.'); });

@@ -1,5 +1,5 @@
 /**
- * Balance Trust — CCTV: live camera views for a project site or a property,
+ * Trust Balance — CCTV: live camera views for a project site or a property,
  * the camera wall across every place a person may see, camera set-up, and
  * recordings.
  *
@@ -20,7 +20,7 @@ const Cameras = (() => {
     none: 'Not recorded',
     recorder: 'Recorded on site (NVR / DVR / SD card)',
     cloud: 'Recorded by a cloud service',
-    clips: 'Clips saved from Balance Trust only'
+    clips: 'Clips saved from Trust Balance only'
   };
   let hlsLoading = null;
 
@@ -48,7 +48,7 @@ const Cameras = (() => {
   function tile(c, opts) {
     const off = c.status !== 'Active';
     const media = off
-      ? html`<div class="bt-cam__overlay"><i class="bi bi-camera-video-off fs-3" aria-hidden="true"></i><span>${c.status === 'Offline' ? 'This camera is marked offline.' : 'This camera is switched off in Balance Trust.'}</span></div>`
+      ? html`<div class="bt-cam__overlay"><i class="bi bi-camera-video-off fs-3" aria-hidden="true"></i><span>${c.status === 'Offline' ? 'This camera is marked offline.' : 'This camera is switched off in Trust Balance.'}</span></div>`
       : c.streamType === 'embed'
         ? html`<iframe src="${c.streamUrl}" title="Live view: ${c.name}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-presentation" loading="lazy"></iframe>`
         : c.streamType === 'hls'

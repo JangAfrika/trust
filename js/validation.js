@@ -1,5 +1,5 @@
 /**
- * Balance Trust — client-side form validation. This is for user
+ * Trust Balance — client-side form validation. This is for user
  * convenience only; the backend validates every request again.
  */
 const Validation = (() => {

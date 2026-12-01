@@ -1,5 +1,5 @@
 /**
- * Balance Trust — small shared helpers.
+ * Trust Balance — small shared helpers.
  */
 const Utils = (() => {
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };

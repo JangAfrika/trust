@@ -1,5 +1,5 @@
 /**
- * Balance Trust — documents: the Documents page (every project the user can
+ * Trust Balance — documents: the Documents page (every project the user can
  * see) and the Documents tab of a project. Files are fetched through the
  * API, which checks access on every download.
  */

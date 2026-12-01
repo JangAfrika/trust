@@ -1,5 +1,5 @@
 /**
- * Balance Trust — API client for the Apps Script backend.
+ * Trust Balance — API client for the Apps Script backend.
  *
  * Requests are POSTed as text/plain JSON so the browser sends a "simple"
  * request without a CORS preflight (Apps Script cannot answer preflights).

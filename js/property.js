@@ -1,5 +1,5 @@
 /**
- * Balance Trust — Property Management: the property list, a tenant's own
+ * Trust Balance — Property Management: the property list, a tenant's own
  * tenancy, and one property's units, tenants, rent, maintenance and report.
  * Buttons follow the `can` flags from the server, which checks every action.
  */
@@ -114,7 +114,7 @@ const Property = (() => {
     const tenancies = data.tenancies.map((t) => tenancyCard(t, reload)).join('');
     const list = data.items.length
       ? (data.items.length > 1 ? rentCards(data.summary) : '') + '<div class="bt-grid bt-grid--cards">' + data.items.map(propertyCard).join('') + '</div>'
-      : (tenancies ? '' : '<div class="bt-card">' + UI.emptyState({ icon: 'house-door', title: 'No properties yet', text: data.can.manage ? 'Add a property to start managing its units, tenants and rent.' : 'Completed buildings that Balance Trust manages for you will appear here.' }) + '</div>');
+      : (tenancies ? '' : '<div class="bt-card">' + UI.emptyState({ icon: 'house-door', title: 'No properties yet', text: data.can.manage ? 'Add a property to start managing its units, tenants and rent.' : 'Completed buildings that Trust Balance manages for you will appear here.' }) + '</div>');
     el.innerHTML = header(action) + tenancies + list;
     el.querySelectorAll('[data-act="new-property"]').forEach((b) => b.addEventListener('click', () => openNewProperty(reload)));
     el.querySelectorAll('[data-report-tenancy]').forEach((b) => b.addEventListener('click', () => reportIssue({ propertyId: b.dataset.property, onDone: reload })));
@@ -143,7 +143,7 @@ const Property = (() => {
       : UI.emptyState({ icon: 'door-open', title: 'No units yet', text: 'Add the flats, shops or rooms of this property.' });
     const tenantRows = p.tenants.length
       ? '<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>Tenant</th><th>Unit</th><th>Contact</th><th>Lease</th><th class="num">Rent</th><th>Status</th><th class="num"><span class="visually-hidden">Actions</span></th></tr></thead><tbody>' +
-        p.tenants.map((t) => html`<tr><td><strong>${t.name}</strong>${raw(t.hasAccount ? ' <span class="bt-badge bt-badge--neutral" title="Has a Balance Trust account"><i class="bi bi-person-check" aria-hidden="true"></i>Account</span>' : '')}</td><td>${t.unit}</td><td class="small">${t.phone || ''}${raw(t.phone && t.email ? '<br>' : '')}${t.email || ''}</td><td class="small">${Utils.formatDate(t.leaseStart)} → ${t.leaseEnd ? Utils.formatDate(t.leaseEnd) : 'open'}</td><td class="num">${money(t.rentAmount, t.currency)}</td><td>${raw(UI.statusBadge(t.status))}</td>
+        p.tenants.map((t) => html`<tr><td><strong>${t.name}</strong>${raw(t.hasAccount ? ' <span class="bt-badge bt-badge--neutral" title="Has a Trust Balance account"><i class="bi bi-person-check" aria-hidden="true"></i>Account</span>' : '')}</td><td>${t.unit}</td><td class="small">${t.phone || ''}${raw(t.phone && t.email ? '<br>' : '')}${t.email || ''}</td><td class="small">${Utils.formatDate(t.leaseStart)} → ${t.leaseEnd ? Utils.formatDate(t.leaseEnd) : 'open'}</td><td class="num">${money(t.rentAmount, t.currency)}</td><td>${raw(UI.statusBadge(t.status))}</td>
           <td class="num">${raw(p.can.tenants && t.status === 'Active' ? html`<button type="button" class="btn btn-sm btn-outline-primary" data-end-tenancy="${t.tenantId}" data-name="${t.name}">End tenancy</button>` : '')}</td></tr>`).join('') + '</tbody></table></div>'
       : UI.emptyState({ icon: 'people', title: 'No tenants yet', text: 'Tenants appear here once a vacant unit is let.' });
     return `<section class="bt-card mb-4" aria-labelledby="h-units"><div class="bt-card__header"><h2 id="h-units">Units</h2>${addUnit}</div>${unitRows}</section>` +
@@ -215,7 +215,7 @@ const Property = (() => {
         title: 'New tenant for unit ' + u.number, submitLabel: 'Add tenant',
         body: html`<div class="mb-3"><label class="form-label" for="nt-name">Full name</label><input class="form-control" id="nt-name" name="fullName" maxlength="120" data-rules="required"></div>
           <div class="row g-3 mb-3"><div class="col-sm-6"><label class="form-label" for="nt-phone">Phone</label><input class="form-control" id="nt-phone" name="phone" type="tel" maxlength="40"></div>
-            <div class="col-sm-6"><label class="form-label" for="nt-email">Email</label><input class="form-control" id="nt-email" name="email" type="email" data-rules="email"><div class="form-text">If they have a Balance Trust account with this email, they can see their tenancy.</div></div></div>
+            <div class="col-sm-6"><label class="form-label" for="nt-email">Email</label><input class="form-control" id="nt-email" name="email" type="email" data-rules="email"><div class="form-text">If they have a Trust Balance account with this email, they can see their tenancy.</div></div></div>
           <div class="row g-3"><div class="col-sm-4"><label class="form-label" for="nt-start">Lease start</label><input class="form-control" id="nt-start" name="leaseStart" type="date" data-rules="required"></div>
             <div class="col-sm-4"><label class="form-label" for="nt-end">Lease end</label><input class="form-control" id="nt-end" name="leaseEnd" type="date"></div>
             <div class="col-sm-4"><label class="form-label" for="nt-rent">Monthly rent (${u.currency})</label><input class="form-control" id="nt-rent" name="rentAmount" type="number" min="0" step="0.01" data-rules="required" value="${u.rentAmount === null ? '' : u.rentAmount}"></div></div>`,

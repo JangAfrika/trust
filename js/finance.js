@@ -1,5 +1,5 @@
 /**
- * Balance Trust — finance: invoices, payments and receipts, on the Finance
+ * Trust Balance — finance: invoices, payments and receipts, on the Finance
  * page and in a project's Finance tab. Totals shown while typing are only a
  * preview; the server calculates every amount again and is the record.
  */
@@ -76,7 +76,7 @@ const Finance = (() => {
   }
 
   function invoicesTable(list, showProject) {
-    if (!list.length) return UI.emptyState({ icon: 'receipt', title: 'No invoices yet', text: 'Invoices appear here once Balance Trust issues them.' });
+    if (!list.length) return UI.emptyState({ icon: 'receipt', title: 'No invoices yet', text: 'Invoices appear here once Trust Balance issues them.' });
     return '<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>Invoice</th>' + (showProject ? '<th>Project</th>' : '') + '<th>Issued</th><th>Due</th><th class="num">Total</th><th class="num">Balance</th><th>Status</th><th class="num"><span class="visually-hidden">Actions</span></th></tr></thead><tbody>' +
       list.map((i) => html`<tr><td><strong>${i.invoiceNumber}</strong>${raw(i.description ? html`<div class="small text-muted">${i.description}</div>` : '')}</td>
         ${raw(showProject ? html`<td><a href="#/projects/${encodeURIComponent(i.projectId)}/finance">${i.project}</a></td>` : '')}
@@ -85,15 +85,54 @@ const Finance = (() => {
         <td class="num"><button type="button" class="btn btn-sm btn-outline-primary" data-invoice="${i.invoiceId}">Open</button></td></tr>`).join('') + '</tbody></table></div>';
   }
 
-  function paymentsTable(payments, receipts) {
-    if (!payments.length) return UI.emptyState({ icon: 'cash-coin', title: 'No payments recorded', text: 'Payments appear here, each with its receipt, once Balance Trust records them.' });
+  /** Payments with their receipts; finance staff (manage) also refund and reconcile them. */
+  function paymentsTable(payments, receipts, manage) {
+    if (!payments.length) return UI.emptyState({ icon: 'cash-coin', title: 'No payments recorded', text: 'Payments appear here, each with its receipt, once Trust Balance records them.' });
     const byPayment = Object.fromEntries(receipts.map((r) => [r.paymentId, r]));
-    return '<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>Date</th><th>Invoice</th><th>Method</th><th>Reference</th><th class="num">Amount</th><th>Receipt</th></tr></thead><tbody>' +
+    return '<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>Date</th><th>Invoice</th><th>Method</th><th>Reference</th><th class="num">Amount</th><th>Receipt</th>' + (manage ? '<th class="num">Finance</th>' : '') + '</tr></thead><tbody>' +
       payments.map((p) => {
         const r = byPayment[p.paymentId];
-        return html`<tr><td>${Utils.formatDate(p.date)}</td><td>${p.invoiceNumber}</td><td>${p.method}</td><td>${p.reference || '—'}</td><td class="num">${money(p.amount, p.currency)}</td>
-          <td>${raw(r ? html`<button type="button" class="btn btn-sm btn-outline-primary" data-receipt="${r.receiptId}" ${raw(r.hasPdf ? '' : 'disabled')}><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>${r.receiptNumber}</button>` : '—')}</td></tr>`;
+        const refundable = manage && ['Received', 'Partly Refunded'].includes(p.status);
+        return html`<tr><td>${Utils.formatDate(p.date)}</td><td>${p.invoiceNumber}</td><td>${p.method}</td><td>${p.reference || '—'}</td><td class="num">${money(p.amount, p.currency)}${raw(p.refunded ? html`<div class="small text-danger">refunded ${money(p.refunded, p.currency)}</div>` : '')}</td>
+          <td>${raw(r ? html`<button type="button" class="btn btn-sm btn-outline-primary" data-receipt="${r.receiptId}" ${raw(r.hasPdf ? '' : 'disabled')}><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>${r.receiptNumber}</button>` : '—')}</td>
+          ${raw(manage ? html`<td class="num text-nowrap">${raw(p.reconciledAt ? html`<span class="small text-muted d-block">Reconciled ${Utils.formatDate(p.reconciledAt)}${p.reconciledBy ? ' · ' + p.reconciledBy : ''}</span>` : '')}<button type="button" class="btn btn-sm btn-outline-primary" data-reconcile="${p.paymentId}" data-value="${p.reconciledAt ? 'false' : 'true'}">${p.reconciledAt ? 'Undo' : 'Reconcile'}</button> ${raw(refundable ? html`<button type="button" class="btn btn-sm btn-outline-danger" data-refund="${p.paymentId}">Refund</button>` : '')}</td>` : '')}</tr>`;
       }).join('') + '</tbody></table></div>';
+  }
+
+  function refundsTable(refunds) {
+    if (!refunds || !refunds.length) return '';
+    return '<section class="bt-card mt-4" aria-labelledby="h-ref"><div class="bt-card__header"><h2 id="h-ref">Refunds</h2></div><div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>Date</th><th>Reason</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>' +
+      refunds.map((r) => html`<tr><td>${Utils.formatDate(r.date)}</td><td>${r.reason}<div class="small text-muted">${r.recordedBy}${r.reference ? ' · ' + r.reference : ''}</div></td><td>${r.method}</td><td class="num">${money(r.amount, r.currency)}</td></tr>`).join('') + '</tbody></table></div></section>';
+  }
+
+  function openRefund(payment, reload) {
+    const left = payment.amount - (payment.refunded || 0);
+    const today = new Date().toISOString().substring(0, 10);
+    const m = UI.modal({
+      title: 'Record a refund',
+      body: html`<form id="bt-refund" novalidate><p class="small">Payment of ${money(payment.amount, payment.currency)} on ${Utils.formatDate(payment.date)} (${payment.invoiceNumber}). Up to ${money(left, payment.currency)} can still be refunded. The invoice keeps what was billed; the refund is recorded on its own and the client is told.</p>
+        <div class="row g-3 mb-3"><div class="col-6"><label class="form-label" for="rf-amt">Amount</label><input class="form-control" type="number" min="0.01" step="0.01" max="${left}" id="rf-amt" name="amount" data-rules="required"></div>
+          <div class="col-6"><label class="form-label" for="rf-date">Date</label><input class="form-control" type="date" id="rf-date" name="refundDate" max="${today}" value="${today}" data-rules="required"></div></div>
+        <div class="row g-3 mb-3"><div class="col-6"><label class="form-label" for="rf-method">Paid back by</label><input class="form-control" id="rf-method" name="method" maxlength="60" data-rules="required" placeholder="e.g. Wave, bank transfer, cash"></div>
+          <div class="col-6"><label class="form-label" for="rf-ref">Reference <span class="text-muted fw-normal">(optional)</span></label><input class="form-control" id="rf-ref" name="reference" maxlength="120"></div></div>
+        <label class="form-label" for="rf-reason">Reason</label><textarea class="form-control" id="rf-reason" name="reason" rows="2" maxlength="1000" data-rules="required"></textarea></form>`,
+      footer: '<button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-danger" form="bt-refund">Record refund</button>'
+    });
+    const form = m.el.querySelector('form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!Validation.validateForm(form)) return;
+      const restore = UI.busy(m.el.querySelector('[type=submit]'), 'Saving…');
+      try {
+        const res = await Api.call('recordRefund', Object.assign({ paymentId: payment.paymentId }, Object.fromEntries(new FormData(form).entries())));
+        UI.toast('success', res.message);
+        m.close();
+        reload();
+      } catch (err) {
+        restore();
+        if (!Validation.applyServerErrors(form, err.fields)) UI.toast('error', err.message);
+      }
+    });
   }
 
   async function openInvoice(invoiceId, data, reload) {
@@ -232,17 +271,22 @@ const Finance = (() => {
       ? '<div class="bt-alert bt-alert--info mb-4"><i class="bi bi-info-circle me-2" aria-hidden="true"></i>Invoices and receipts show only the business details you configure. Set COMPANY_NAME (and address, phone, email, tax ID, payment instructions) in Script Properties to print them.</div>' : '';
     return settingsNote + summaryCards(data.summary) +
       '<section class="bt-card mb-4" aria-labelledby="h-inv"><div class="bt-card__header"><h2 id="h-inv">Invoices</h2></div>' + invoicesTable(data.invoices, showProject) + '</section>' +
-      '<section class="bt-card" aria-labelledby="h-pay"><div class="bt-card__header"><h2 id="h-pay">Payments and receipts</h2></div>' + paymentsTable(data.payments, data.receipts) + '</section>';
+      '<section class="bt-card" aria-labelledby="h-pay"><div class="bt-card__header"><h2 id="h-pay">Payments and receipts</h2></div>' + paymentsTable(data.payments, data.receipts, data.can.manage) + '</section>' + refundsTable(data.refunds);
   }
 
   function wire(root, data, project, reload) {
     root.querySelectorAll('[data-invoice]').forEach((b) => b.addEventListener('click', () => openInvoice(b.dataset.invoice, data, reload)));
     root.querySelectorAll('[data-receipt]').forEach((b) => b.addEventListener('click', () => pdf(b, { receiptId: b.dataset.receipt })));
     root.querySelectorAll('[data-act="new-invoice"]').forEach((b) => b.addEventListener('click', () => openNewInvoice(data, project, reload)));
+    root.querySelectorAll('[data-refund]').forEach((b) => b.addEventListener('click', () => openRefund(data.payments.find((p) => p.paymentId === b.dataset.refund), reload)));
+    root.querySelectorAll('[data-reconcile]').forEach((b) => b.addEventListener('click', async () => {
+      const restore = UI.busy(b, 'Saving…');
+      try { const res = await Api.call('reconcilePayment', { paymentId: b.dataset.reconcile, reconciled: b.dataset.value === 'true' }); UI.toast('success', res.message); reload(); } catch (err) { restore(); UI.toast('error', err.message); }
+    }));
   }
 
   function receiptsTable(receipts, data) {
-    if (!receipts.length) return UI.emptyState({ icon: 'file-earmark-check', title: 'No receipts yet', text: 'A receipt is created for every payment Balance Trust records.' });
+    if (!receipts.length) return UI.emptyState({ icon: 'file-earmark-check', title: 'No receipts yet', text: 'A receipt is created for every payment Trust Balance records.' });
     const projects = Object.fromEntries((data.projects || []).map((p) => [p.projectId, p.name]));
     return '<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>Receipt</th><th>Date</th><th>Project</th><th>Method</th><th class="num">Amount</th><th class="num"><span class="visually-hidden">Download</span></th></tr></thead><tbody>' +
       receipts.map((r) => html`<tr><td><strong>${r.receiptNumber}</strong></td><td>${Utils.formatDate(r.date)}</td><td><a href="#/projects/${encodeURIComponent(r.projectId)}/finance">${projects[r.projectId] || r.projectId}</a></td><td>${r.method || '—'}</td><td class="num">${money(r.amount, r.currency)}</td>
@@ -259,7 +303,7 @@ const Finance = (() => {
 
   function viewBody(view, data) {
     if (view === 'invoices') return summaryCards(data.summary) + '<section class="bt-card" aria-labelledby="h-inv"><div class="bt-card__header"><h2 id="h-inv">Invoices (' + data.invoices.length + ')</h2></div>' + invoicesTable(data.invoices, true) + '</section>';
-    if (view === 'payments') return '<section class="bt-card" aria-labelledby="h-pay"><div class="bt-card__header"><h2 id="h-pay">Payments (' + data.payments.length + ')</h2></div>' + paymentsTable(data.payments, data.receipts) + '</section>';
+    if (view === 'payments') return '<section class="bt-card" aria-labelledby="h-pay"><div class="bt-card__header"><h2 id="h-pay">Payments (' + data.payments.length + ')</h2></div>' + paymentsTable(data.payments, data.receipts, data.can.manage) + '</section>' + refundsTable(data.refunds);
     if (view === 'receipts') return '<section class="bt-card" aria-labelledby="h-rct"><div class="bt-card__header"><h2 id="h-rct">Receipts (' + data.receipts.length + ')</h2></div>' + receiptsTable(data.receipts, data) + '</section>';
     return body(data, { showProject: true });
   }

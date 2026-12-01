@@ -1,5 +1,5 @@
 /**
- * Balance Trust — the public website (index.html): Home, Services, About,
+ * Trust Balance — the public website (index.html): Home, Services, About,
  * Gallery and Contact, with Log in and Sign up.
  *
  * Services, prices, plans, the About texts, gallery photos and contact
@@ -12,22 +12,24 @@ const Site = (() => {
   const { html, raw } = Utils;
   const TABS = [['home', 'Home', 'house'], ['services', 'Services', 'grid'], ['about', 'About', 'info-circle'], ['gallery', 'Gallery', 'images'], ['contact', 'Contact', 'envelope']];
   const ICONS = { BUILD: 'bricks', SUPERVISE: 'clipboard-check', BUILD_TO_PLAN: 'rulers', MANAGE: 'house-gear' };
+  const DIVISION_ICONS = { 'Property & Construction': 'buildings', 'Business Development & Management': 'briefcase', 'Business Rescue & Advisory': 'life-preserver', 'Errands & Technical Services': 'tools' };
 
-  // Shown only if the server cannot be reached: the four services from the concept document, without prices.
+  // Shown only if the server cannot be reached: the four divisions from the business concept, without prices.
   const FALLBACK_BLOCKS = [
-    { key: 'BUILD', name: 'Buy a Block to Build', description: 'For clients who want construction execution.', features: [], price: null, asks: [] },
-    { key: 'SUPERVISE', name: 'Buy a Block to Supervise', description: 'For clients who need professional project supervision.', features: [], price: null, asks: [] },
-    { key: 'BUILD_TO_PLAN', name: 'Build to Plan', description: 'For clients who have an established design or plan and require execution according to the plan.', features: [], price: null, asks: [] },
-    { key: 'MANAGE', name: 'Buy a Block to Manage', description: 'For property and project management.', features: [], price: null, asks: [] }
+    { key: 'BUILD', division: 'Property & Construction', name: 'Construction, supervision and property management', description: 'Building, supervising contractors, inspections, renovations and managing property on your behalf.', features: [], price: null, asks: [] },
+    { key: 'BUSINESS_PLAN', division: 'Business Development & Management', name: 'Business development and management', description: 'Feasibility studies, market research, business plans, registration, setup and day-to-day management.', features: [], price: null, asks: [] },
+    { key: 'BUSINESS_DIAGNOSIS', division: 'Business Rescue & Advisory', name: 'Business rescue and advisory', description: 'Finding out why a business is struggling and a practical plan to turn it around.', features: [], price: null, asks: [] },
+    { key: 'LOCAL_ASSISTANCE', division: 'Errands & Technical Services', name: 'Errands and technical services', description: 'Document delivery, equipment checks, urgent assignments and coordinating technical work locally.', features: [], price: null, asks: [] }
   ];
 
   const STEPS = [
     ['person-plus', 'Create your account', 'Sign up with your email or phone number. It takes a minute.'],
-    ['bag-plus', 'Choose a block', 'Build, supervise, build to your plan, or manage a property. Tell us about your project once: the form asks everything the work needs.'],
-    ['chat-square-text', 'We confirm the plan', 'Our team reviews your request and agrees scope, price and schedule with you before any work or payment.'],
-    ['camera-video', 'Follow the work', 'See every stage with photos, videos, written updates and live site cameras, from wherever you are.'],
-    ['shield-check', 'Authorize each stage', 'The next stage starts only when you approve the one before it.'],
-    ['house-heart', 'Keep and manage', 'Every document stays in one place, and after the build we can look after tenants, rent and maintenance.']
+    ['grid-3x3-gap', 'Request a service', 'Property, construction, business or errands. Describe what you need once; you get a reference number straight away.'],
+    ['file-earmark-text', 'Approve the quotation', 'We review the request and send a written quotation: scope, timeline, terms, and our fees kept apart from third-party costs. Nothing starts until you accept it.'],
+    ['camera-video', 'Follow the work', 'See every stage with photos, videos, written updates, expenses with receipts and, where you agree, live site cameras.'],
+    ['shield-check', 'Authorize each stage', 'The next stage starts only when you approve the one before it, or ask a question first.'],
+    ['chat-dots', 'Talk to your team', 'Message the people working on your project, or support, and get a referenced answer to any complaint.'],
+    ['star', 'Confirm and rate', 'You confirm the finished work and rate the service. Every document stays in one place.']
   ];
 
   const WHY = [
@@ -35,7 +37,7 @@ const Site = (() => {
     ['hand-thumbs-up', 'You stay in control', 'Nothing moves to the next stage, and no stage is paid for, without your authorization.'],
     ['receipt', 'Every payment on record', 'Invoices, payments and receipts are recorded against each stage of your project.'],
     ['folder-check', 'All your documents together', 'Contracts, plans, permits and reports form a permanent history of your building.'],
-    ['people', 'One team, start to finish', 'The same platform covers building, supervision, planning and property management.'],
+    ['patch-check', 'Verified professionals', 'Engineers, contractors and other partners are checked before they work for you.'],
     ['lock', 'Your information protected', 'Secure sign-in, access by role, and a log of every change made to your records.']
   ];
 
@@ -66,14 +68,27 @@ const Site = (() => {
 
   function blockCard(b) {
     return html`<article class="bt-card bt-block">
-      <div class="bt-block__icon"><i class="bi bi-${ICONS[b.key] || 'box'}" aria-hidden="true"></i></div>
+      <div class="bt-block__icon"><i class="bi bi-${ICONS[b.key] || DIVISION_ICONS[b.division] || 'box'}" aria-hidden="true"></i></div>
       <h3>${b.name}</h3>
       <p class="bt-block__desc">${b.description}</p>
       ${b.features.length ? raw('<ul class="bt-block__features">' + b.features.map((f) => html`<li>${f}</li>`).join('') + '</ul>') : ''}
       ${b.duration ? raw(html`<p class="small mb-0"><i class="bi bi-clock me-1" aria-hidden="true"></i>${b.duration}</p>`) : ''}
-      ${raw(b.price === null || b.price === undefined ? '<p class="bt-block__price bt-block__price--unset">Price on request</p>' : html`<p class="bt-block__price">${Utils.formatMoney(b.price, b.currency)}</p>`)}
+      ${b.responseTime ? raw(html`<p class="small mb-0"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>Response: ${b.responseTime}</p>`) : ''}
+      ${raw(b.price === null || b.price === undefined ? html`<p class="bt-block__price bt-block__price--unset">${b.priceNote || 'Price on quotation'}</p>` : html`<p class="bt-block__price">${Utils.formatMoney(b.price, b.currency)}</p>`)}
       ${b.asks.length ? raw(html`<details class="bt-landing__asks"><summary>What to prepare (${b.asks.length})</summary><ul>${raw(b.asks.map((a) => html`<li>${a}</li>`).join(''))}</ul></details>`) : ''}
     </article>`;
+  }
+
+  /** Services grouped by division, in the order they are listed. */
+  function divisions() {
+    const groups = [];
+    site.blocks.forEach((b) => {
+      const name = b.division || 'Services';
+      let g = groups.find((x) => x.name === name);
+      if (!g) groups.push(g = { name, items: [] });
+      g.items.push(b);
+    });
+    return groups.map((g) => html`<h3 class="h5 mt-4 mb-3"><i class="bi bi-${DIVISION_ICONS[g.name] || 'box'} me-2" aria-hidden="true"></i>${g.name}</h3><div class="bt-grid bt-grid--cards">${raw(g.items.map(blockCard).join(''))}</div>`).join('');
   }
 
   function plansSection() {
@@ -98,9 +113,9 @@ const Site = (() => {
 
   function home() {
     const t = site.site || {};
-    const lead = t.intro || `${site.company.name || 'Balance Trust'} builds, supervises and manages construction projects and property, and lets you follow and approve every stage from wherever you are.`;
+    const lead = t.intro || `${site.company.name || 'Trust Balance'} acts for you at home when you cannot be there: property and construction, business development and rescue, and local errands, with every step visible and approved by you.`;
     return html`<header class="bt-landing__hero bt-site__hero"><div class="bt-landing__wrap">
-        ${raw(t.headline ? html`<h1>${t.headline}</h1>` : '<h1>Trust through <em>visibility</em>, accountability and control.</h1>')}
+        ${raw(t.headline ? html`<h1>${t.headline}</h1>` : '<h1>Your Trust. Our <em>Responsibility</em>. Your Peace of Mind.</h1>')}
         <p class="bt-landing__lead">${lead}</p>
         ${raw(actions('btn-lg'))}
       </div></header>
@@ -118,8 +133,8 @@ const Site = (() => {
   function services() {
     return html`<section class="bt-landing__section" aria-labelledby="h-s-offer"><div class="bt-landing__wrap">
         <h2 id="h-s-offer">Our services</h2>
-        <p class="bt-landing__sub">Choose the block that fits your project. Each one opens its own project workspace, and its form asks for everything the work needs, so you are not asked again later.</p>
-        <div class="bt-grid bt-grid--cards">${raw(site.blocks.map(blockCard).join(''))}</div>
+        <p class="bt-landing__sub">Choose the service you need. Each request gets a reference, a quotation for your approval and its own workspace where you follow the work.</p>
+        ${raw(divisions())}
       </div></section>${raw(plansSection())}`;
   }
 
@@ -190,8 +205,8 @@ const Site = (() => {
       <header class="bt-site__bar"><div class="bt-landing__wrap bt-site__bar-inner">
         <a class="bt-brand" href="#home" data-brand>
           <img class="bt-brand__logo" src="assets/logo.png" alt="">
-          <span class="bt-brand__mono" aria-hidden="true">BT</span>
-          <span class="bt-brand__name">${site.company.name ? site.company.name.toUpperCase() : 'BALANCE TRUST'}<small>Build · Supervise · Manage</small></span>
+          <span class="bt-brand__mono" aria-hidden="true">TB</span>
+          <span class="bt-brand__name">${site.company.name ? site.company.name.toUpperCase() : 'TRUST BALANCE'}<small>Build · Supervise · Manage</small></span>
         </a>
         <nav class="bt-site__tabs" aria-label="Website">${raw(TABS.map(([k, label, icon]) => html`<a href="#${k}" ${raw(k === tab ? 'aria-current="page"' : '')}><i class="bi bi-${icon}" aria-hidden="true"></i><span>${label}</span></a>`).join(''))}</nav>
         <div class="bt-site__account">

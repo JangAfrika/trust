@@ -1,5 +1,5 @@
 /**
- * Balance Trust — the staff dashboard (staff-dashboard.html): project
+ * Trust Balance — the staff dashboard (staff-dashboard.html): project
  * managers, site supervisors, finance officers and property managers see the
  * work waiting for them. Each section appears only for the work their role
  * does; the server decides that from their permissions.
@@ -36,11 +36,16 @@ const StaffDashboard = (() => {
       s.finance ? UI.statCard({ label: 'Outstanding', value: money(s.finance.outstanding), icon: 'receipt', tone: s.finance.overdue ? 'red' : '', hint: s.finance.overdue ? s.finance.overdue + ' overdue' : s.finance.unpaidCount + ' unpaid invoices', href: '#/invoices' }) : '',
       s.maintenance ? UI.statCard({ label: 'Open maintenance', value: s.maintenance.length, icon: 'tools', href: '#/property' }) : '',
       s.subscriptions ? UI.statCard({ label: 'Active subscriptions', value: s.subscriptions.active, icon: 'patch-check', hint: s.subscriptions.endingSoon + ' end within 30 days', href: '#/admin/subscriptions' }) : '',
+      s.expenses ? UI.statCard({ label: 'Expenses to approve', value: s.expenses.length, icon: 'receipt-cutoff', tone: s.expenses.length ? 'gold' : '' }) : '',
+      s.complaints ? UI.statCard({ label: 'Open complaints', value: s.complaints.open, icon: 'exclamation-diamond', tone: s.complaints.overdue ? 'red' : s.complaints.open ? 'gold' : '', hint: s.complaints.overdue ? s.complaints.overdue + ' overdue' : s.complaints.unassigned + ' not assigned', href: '#/complaints' }) : '',
+      s.quotations ? UI.statCard({ label: 'Quotations waiting', value: s.quotations.waiting, icon: 'file-earmark-text', hint: s.quotations.drafts + ' drafts · ' + s.quotations.acceptedNotInvoiced + ' to invoice', href: '#/quotations' }) : '',
+      UI.statCard({ label: 'Unread messages', value: d.unreadMessages || 0, icon: 'chat-dots', tone: d.unreadMessages ? 'gold' : '', href: '#/messages' }),
       UI.statCard({ label: 'Unread notifications', value: d.unread, icon: 'bell', href: '#/notifications' })
     ].filter(Boolean).join('');
 
     const left = [];
-    if (s.reviews) left.push(listCard('h-sd-rev', 'New block requests to review', s.reviews, 'No requests waiting.', (p) => item('inbox', p.name, p.block + ' · ' + (p.location || ''), '#/projects/' + encodeURIComponent(p.projectId), 'Review')));
+    if (s.reviews) left.push(listCard('h-sd-rev', 'Service requests to review', s.reviews, 'No requests waiting.', (p) => item(p.urgency && p.urgency !== 'Normal' ? 'lightning-charge' : 'inbox', p.name + (p.urgency && p.urgency !== 'Normal' ? ' · ' + p.urgency : ''), p.status + ' · ' + p.block + ' · ' + (p.location || ''), '#/projects/' + encodeURIComponent(p.projectId), 'Review')));
+    if (s.expenses) left.push(listCard('h-sd-exp', 'Expenses to approve', s.expenses, 'No expenses waiting.', (x) => item('receipt-cutoff', x.description + ' · ' + Utils.formatMoney(x.amount, x.currency), x.project + ' · ' + x.category, '#/projects/' + encodeURIComponent(x.projectId) + '/expenses', 'Review')));
     if (s.stages) left.push(listCard('h-sd-stg', 'Stages to move forward', s.stages, 'No stages in progress on your projects.', (x) => item(x.status === 'Delayed' ? 'exclamation-triangle' : 'list-check', x.name + ' · ' + x.percent + '%', x.project + ' · ' + x.status + (x.due ? ' · due ' + Utils.formatDate(x.due) : ''), '#/projects/' + encodeURIComponent(x.projectId) + '/stages', 'Update')));
     if (s.materials) left.push(listCard('h-sd-mat', s.materialsMode === 'approve' ? 'Material orders to approve' : 'My material orders', s.materials, 'Nothing waiting.', (o) => item('truck', (o.supplier || 'Order ' + o.orderId) + ' · ' + Utils.formatMoney(o.total, o.currency), o.project + ' · ' + o.approval + (o.delivery ? ' · ' + o.delivery : ''), '#/projects/' + encodeURIComponent(o.projectId) + '/materials')));
     if (s.maintenance) left.push(listCard('h-sd-mnt', 'Maintenance requests', s.maintenance, 'No open requests.', (m) => item('tools', m.issue, m.priority + ' priority · ' + m.status + ' · reported ' + Utils.formatDate(m.reported), '#/property/' + encodeURIComponent(m.propertyId) + '/maintenance')));

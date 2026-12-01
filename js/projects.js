@@ -1,10 +1,10 @@
 /**
- * Balance Trust — project lists. A single project opens in the workspace
+ * Trust Balance — project lists. A single project opens in the workspace
  * (js/workspace.js).
  */
 const Projects = (() => {
   const { html, raw } = Utils;
-  const FILTERS = { all: 'All Projects', active: 'Active', completed: 'Completed', archived: 'Archived' };
+  const FILTERS = { all: 'All Projects', requests: 'Requests', active: 'Active', completed: 'Completed', archived: 'Closed' };
 
   async function renderList(el, filter, heading) {
     filter = FILTERS[filter] ? filter : 'all';
@@ -20,7 +20,7 @@ const Projects = (() => {
     }
     if (!page.items.length) {
       el.innerHTML = header + '<div class="bt-card">' + UI.emptyState(filter === 'all'
-        ? { icon: 'buildings', title: 'No projects yet', text: 'You have not created or purchased a project block.', actionHref: App.can('block.purchase') ? '#/blocks' : '', actionLabel: 'Buy a Block' }
+        ? { icon: 'buildings', title: 'No projects yet', text: 'You have not requested a service yet.', actionHref: App.can('block.purchase') ? '#/blocks' : '', actionLabel: 'See services' }
         : { icon: 'funnel', title: 'Nothing here', text: `You have no ${FILTERS[filter].toLowerCase()} projects.`, actionHref: '#/projects', actionLabel: 'View all projects' }) + '</div>';
       return;
     }

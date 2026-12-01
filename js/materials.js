@@ -1,5 +1,5 @@
 /**
- * Balance Trust — material orders tab of a project: request (project staff),
+ * Trust Balance — material orders tab of a project: request (project staff),
  * approve or reject (approvers), then ordering and delivery.
  */
 const Materials = (() => {

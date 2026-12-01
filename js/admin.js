@@ -1,5 +1,5 @@
 /**
- * Balance Trust — Administration: users, roles and permissions, service
+ * Trust Balance — Administration: users, roles and permissions, service
  * blocks, all projects, audit log, and system status (health, storage,
  * configuration, backups). Each tab shows only for people whose server-side
  * permissions allow it; the backend checks every action again.
@@ -9,7 +9,7 @@ const Admin = (() => {
   const TABS = [
     ['users', 'Users', 'people', () => App.can('user.manage')],
     ['roles', 'Roles', 'person-badge', () => App.can('user.manage', 'system.manage')],
-    ['blocks', 'Blocks', 'boxes', () => App.can('block.manage')],
+    ['blocks', 'Services', 'boxes', () => App.can('block.manage')],
     ['subscriptions', 'Subscriptions', 'patch-check', () => App.can('subscription.manage')],
     ['projects', 'Projects', 'buildings', () => App.can('project.view.all')],
     ['website', 'Website', 'globe2', () => App.can('website.manage')],
@@ -134,6 +134,7 @@ const Admin = (() => {
         ${raw(u.phone ? html`<a class="btn btn-sm btn-outline-primary" href="tel:${u.phone.replace(/[^\d+]/g, '')}"><i class="bi bi-telephone me-1" aria-hidden="true"></i>Call</a>` : '')}
         <button type="button" class="btn btn-sm btn-outline-primary" data-act="audit"><i class="bi bi-journal-check me-1" aria-hidden="true"></i>Full activity</button>
       </div>
+      ${raw(u.deletionRequestedAt ? html`<div class="bt-alert bt-alert--info mb-3"><strong>Asked to close the account</strong> on ${Utils.formatDate(u.deletionRequestedAt)}${u.deletionReason ? ': “' + u.deletionReason + '”' : ''}.${raw(!p.isSelf && u.status !== 'Closed' ? ' <button type="button" class="btn btn-sm btn-outline-danger ms-2" data-act="close-account">Close account</button>' : '')}</div>` : '')}
       <section class="bt-drawer__section"><h3>Details</h3><dl class="bt-dl">
         ${raw(row('Account type', u.accountType))}${raw(row('Country', u.country))}${raw(row('Address', u.address))}
         ${raw(row('Joined', dt(u.createdAt)))}${raw(row('Last sign-in', u.lastLoginAt ? dt(u.lastLoginAt) + ' (' + Utils.timeAgo(u.lastLoginAt) + ')' : 'Never'))}
@@ -150,6 +151,10 @@ const Admin = (() => {
       try { const res = await Api.call('adminSignOutUser', { userId: u.userId }); UI.toast('success', res.message); reopen(); } catch (err) { UI.toast('error', err.message); }
     });
     on('[data-act="audit"]', () => { d.close(); location.hash = '#/admin/audit/' + encodeURIComponent(u.userId); });
+    on('[data-act="close-account"]', async () => {
+      if (!(await UI.confirm({ title: 'Close account', message: `Close ${u.name}'s account? Their name and contact details are removed and they can no longer sign in. Financial and audit records are kept. This cannot be undone.`, confirmLabel: 'Close account', danger: true }))) return;
+      try { const res = await Api.call('adminCloseAccount', { userId: u.userId, confirm: true }); UI.toast('success', res.message); reopen(); } catch (err) { UI.toast('error', err.message); }
+    });
   }
 
   /** One audit entry in full. */
@@ -186,24 +191,27 @@ const Admin = (() => {
 
   /* ---------- blocks ---------- */
   async function blocks(panel) {
-    panel.innerHTML = UI.loadingState('Loading blocks…');
+    panel.innerHTML = UI.loadingState('Loading services…');
     let list;
     try { ({ data: list } = await Api.call('adminGetBlocks')); } catch (err) { panel.innerHTML = UI.errorState(err); return; }
-    panel.innerHTML = '<div class="d-flex justify-content-end mb-3"><button type="button" class="btn btn-primary btn-sm" data-act="new-block"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add block</button></div>' +
-      '<section class="bt-card bt-table-wrap"><table class="bt-table"><thead><tr><th>#</th><th>Block</th><th class="num">Price</th><th>Duration</th><th>Default stages</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>' +
-      list.map((b) => html`<tr><td>${b.sortOrder}</td><td><strong>${b.name}</strong><div class="small text-muted">${b.description}</div></td><td class="num">${b.price === null ? 'On request' : Utils.formatMoney(b.price, b.currency)}</td><td>${b.duration || '—'}</td><td class="small">${String(b.defaultStages || '').split(/\r?\n|;/).filter((x) => x.trim()).length || '—'}</td><td>${raw(UI.statusBadge(b.status))}</td><td class="num text-nowrap"><button type="button" class="btn btn-sm btn-outline-primary" data-fields-block="${b.blockId}">Details list</button> <button type="button" class="btn btn-sm btn-outline-primary" data-edit-block="${b.blockId}">Edit</button></td></tr>`).join('') + '</tbody></table></section>';
+    panel.innerHTML = '<div class="d-flex justify-content-end mb-3"><button type="button" class="btn btn-primary btn-sm" data-act="new-block"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add service</button></div>' +
+      '<section class="bt-card bt-table-wrap"><table class="bt-table"><thead><tr><th>#</th><th>Service</th><th class="num">Price</th><th>Duration</th><th>Default stages</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>' +
+      list.map((b) => html`<tr><td>${b.sortOrder}</td><td><strong>${b.name}</strong><div class="small text-muted">${b.division ? b.division + ' · ' : ''}${b.description}</div></td><td class="num">${b.price === null ? (b.priceNote || 'On quotation') : Utils.formatMoney(b.price, b.currency)}</td><td>${b.duration || '—'}</td><td class="small">${String(b.defaultStages || '').split(/\r?\n|;/).filter((x) => x.trim()).length || '—'}</td><td>${raw(UI.statusBadge(b.status))}</td><td class="num text-nowrap"><button type="button" class="btn btn-sm btn-outline-primary" data-fields-block="${b.blockId}">Details list</button> <button type="button" class="btn btn-sm btn-outline-primary" data-edit-block="${b.blockId}">Edit</button></td></tr>`).join('') + '</tbody></table></section>';
     const form = (b) => formModal({
-      title: b ? 'Edit ' + b.name : 'Add a block', submitLabel: 'Save block', size: 'lg',
+      title: b ? 'Edit ' + b.name : 'Add a service', submitLabel: 'Save service', size: 'lg',
       body: html`<div class="row g-3 mb-3"><div class="col-sm-8"><label class="form-label" for="bk-name">Name</label><input class="form-control" id="bk-name" name="name" maxlength="120" data-rules="required" value="${b ? b.name : ''}"></div>
           <div class="col-sm-2"><label class="form-label" for="bk-order">Order</label><input class="form-control" id="bk-order" name="sortOrder" type="number" min="0" max="999" value="${b ? b.sortOrder : ''}"></div>
           <div class="col-sm-2"><label class="form-label" for="bk-status">Status</label><select class="form-select" id="bk-status" name="status"><option ${raw(!b || b.status === 'Active' ? 'selected' : '')}>Active</option><option ${raw(b && b.status === 'Inactive' ? 'selected' : '')}>Inactive</option></select></div></div>
         <div class="mb-3"><label class="form-label" for="bk-desc">Description</label><textarea class="form-control" id="bk-desc" name="description" rows="2" maxlength="1000" data-rules="required">${b ? b.description : ''}</textarea></div>
+        <div class="row g-3 mb-3"><div class="col-sm-5"><label class="form-label" for="bk-div">Division</label><select class="form-select" id="bk-div" name="division"><option value="">None</option>${raw(['Property & Construction', 'Business Development & Management', 'Business Rescue & Advisory', 'Errands & Technical Services'].map((x) => html`<option ${raw(b && b.division === x ? 'selected' : '')}>${x}</option>`).join(''))}</select></div>
+          <div class="col-sm-3"><label class="form-label" for="bk-resp">Response time</label><input class="form-control" id="bk-resp" name="responseTime" maxlength="120" value="${b ? b.responseTime || '' : ''}" placeholder="e.g. within 48 hours"></div>
+          <div class="col-sm-4"><label class="form-label" for="bk-pnote">Price note <span class="text-muted fw-normal">(when no fixed price)</span></label><input class="form-control" id="bk-pnote" name="priceNote" maxlength="200" value="${b ? b.priceNote || '' : ''}" placeholder="e.g. Price on quotation"></div></div>
         <div class="row g-3 mb-3"><div class="col-sm-4"><label class="form-label" for="bk-price">Price <span class="text-muted fw-normal">(empty = on request)</span></label><input class="form-control" id="bk-price" name="price" type="number" min="0" step="0.01" value="${b && b.price !== null ? b.price : ''}"></div>
           <div class="col-sm-3"><label class="form-label" for="bk-cur">Currency</label><input class="form-control text-uppercase" id="bk-cur" name="currency" maxlength="3" value="${b ? b.currency : ''}"></div>
           <div class="col-sm-5"><label class="form-label" for="bk-dur">Duration</label><input class="form-control" id="bk-dur" name="duration" maxlength="120" value="${b ? b.duration : ''}" placeholder="e.g. 6 to 9 months"></div></div>
         <div class="row g-3 mb-3"><div class="col-sm-6"><label class="form-label" for="bk-feat">Features <span class="text-muted fw-normal">(one per line)</span></label><textarea class="form-control" id="bk-feat" name="features" rows="4" maxlength="3000">${b ? b.features : ''}</textarea></div>
-          <div class="col-sm-6"><label class="form-label" for="bk-stages">Default stages <span class="text-muted fw-normal">(one per line)</span></label><textarea class="form-control" id="bk-stages" name="defaultStages" rows="4" maxlength="3000">${b ? b.defaultStages : ''}</textarea><div class="form-text">New projects of this block start with these stages.</div></div></div>
-        <div><label class="form-label" for="bk-terms">Terms</label><textarea class="form-control" id="bk-terms" name="terms" rows="3" maxlength="5000">${b ? b.terms : ''}</textarea><div class="form-text">If set, clients must accept them when requesting this block.</div></div>`,
+          <div class="col-sm-6"><label class="form-label" for="bk-stages">Default stages <span class="text-muted fw-normal">(one per line)</span></label><textarea class="form-control" id="bk-stages" name="defaultStages" rows="4" maxlength="3000">${b ? b.defaultStages : ''}</textarea><div class="form-text">New requests for this service start with these stages.</div></div></div>
+        <div><label class="form-label" for="bk-terms">Terms</label><textarea class="form-control" id="bk-terms" name="terms" rows="3" maxlength="5000">${b ? b.terms : ''}</textarea><div class="form-text">If set, clients must accept them when requesting this service.</div></div>`,
       onSubmit: async (f) => { const res = await Api.call('adminSaveBlock', Object.assign({ blockId: b ? b.blockId : '' }, Object.fromEntries(new FormData(f).entries()))); blocks(panel); return res; }
     });
     panel.querySelector('[data-act="new-block"]').addEventListener('click', () => form(null));
@@ -471,8 +479,8 @@ const Admin = (() => {
     let list;
     try { ({ data: list } = await Api.call('adminGetProjects')); } catch (err) { panel.innerHTML = UI.errorState(err); return; }
     if (!list.length) { panel.innerHTML = '<div class="bt-card">' + UI.emptyState({ icon: 'buildings', title: 'No projects yet' }) + '</div>'; return; }
-    const pending = list.filter((p) => p.status === 'Pending Review').length;
-    panel.innerHTML = (pending ? html`<div class="bt-alert bt-alert--info mb-3"><i class="bi bi-inbox me-2" aria-hidden="true"></i>${pending} block request${pending === 1 ? '' : 's'} waiting for review.</div>` : '') +
+    const pending = list.filter((p) => ['Submitted', 'Under Review'].includes(p.status)).length;
+    panel.innerHTML = (pending ? html`<div class="bt-alert bt-alert--info mb-3"><i class="bi bi-inbox me-2" aria-hidden="true"></i>${pending} service request${pending === 1 ? '' : 's'} waiting for review.</div>` : '') +
       '<section class="bt-card bt-table-wrap"><table class="bt-table"><thead><tr><th>Project</th><th>Client</th><th>Block</th><th>Status</th><th>Current stage</th><th class="num">Progress</th><th class="num">Team</th><th>Requested</th></tr></thead><tbody>' +
       list.map((p) => html`<tr><td><a href="#/projects/${encodeURIComponent(p.projectId)}/overview"><strong>${p.name}</strong></a><div class="small text-muted">${p.projectId}</div></td><td>${p.client}</td><td class="small">${p.block}</td><td>${raw(UI.statusBadge(p.status))}</td><td class="small">${p.currentStage || '—'}</td><td class="num">${p.progress}%</td><td class="num">${p.team}</td><td class="small">${Utils.formatDate(p.createdAt)}</td></tr>`).join('') + '</tbody></table></section>';
   }

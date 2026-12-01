@@ -1,5 +1,5 @@
 /**
- * Balance Trust — which HTML page shows which part of the app.
+ * Trust Balance — which HTML page shows which part of the app.
  *
  * Every signed-in area has its own page (projects.html, invoices.html, …) and
  * each kind of user has their own dashboard page. Links inside the app still
@@ -27,7 +27,11 @@ const Pages = (() => {
     cameras: 'pages/cameras.html',
     notifications: 'pages/notifications.html',
     profile: 'pages/profile.html', settings: 'pages/settings.html',
-    admin: 'pages/admin.html'
+    admin: 'pages/admin.html',
+    quotations: 'pages/quotations.html',
+    messages: 'pages/messages.html',
+    complaints: 'pages/complaints.html',
+    professionals: 'pages/professionals.html'
   };
 
   const DASHBOARDS = ['system-dashboard', 'admin-dashboard', 'staff-dashboard', 'client-dashboard'];

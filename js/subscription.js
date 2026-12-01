@@ -1,5 +1,5 @@
 /**
- * Balance Trust — the subscriber's Subscription page: current plan and end
+ * Trust Balance — the subscriber's Subscription page: current plan and end
  * date, the plans with their prices, payment by Wave, PayPal or a credit /
  * Visa card, and the payment history.
  *
@@ -124,7 +124,7 @@ const Subscription = (() => {
       : '<div class="bt-card">' + UI.emptyState({ icon: 'patch-question', title: 'No plans yet', text: 'Subscription plans have not been published yet. Please check back soon.' }) + '</div>';
     const keyForm = data.exempt ? '' : '<section class="bt-card mt-4" aria-labelledby="h-sub-key"><div class="bt-card__body"><h2 id="h-sub-key" class="h6">Paid in cash at our office?</h2><form id="bt-key-form" novalidate><label class="form-label small" for="k-key">Enter the activation key you were given</label><div class="d-flex gap-2"><input class="form-control text-uppercase" id="k-key" name="key" autocomplete="off" maxlength="40" placeholder="BT-XXXX-XXXX-XXXX" data-rules="required"><button class="btn btn-outline-primary text-nowrap" type="submit">Activate</button></div></form></div></section>';
     el.innerHTML = header + '<div id="bt-sub-return"></div>' + status(data) + plans + keyForm + paymentsTable(data.payments) +
-      '<p class="small text-muted mt-4 mb-0"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>You pay on the Wave or card payment page. Balance Trust never sees your card number or Wave PIN.</p>';
+      '<p class="small text-muted mt-4 mb-0"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>You pay on the Wave or card payment page. Trust Balance never sees your card number or Wave PIN.</p>';
     el.querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => pay(b, b.dataset.plan, b.dataset.method)));
     const kf = el.querySelector('#bt-key-form');
     if (kf) kf.addEventListener('submit', async (e) => {

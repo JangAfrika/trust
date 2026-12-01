@@ -1,5 +1,5 @@
 /**
- * Balance Trust — application shell: start-up, hash router, role-aware
+ * Trust Balance — application shell: start-up, hash router, role-aware
  * navigation and the "planned module" placeholder for areas not built yet.
  *
  * Navigation is filtered by the permissions the server returned for this
@@ -16,8 +16,10 @@ const App = (() => {
   const NAV = [
     { route: 'dashboard', label: 'Dashboard', icon: 'grid-1x2', show: () => true, match: (r) => r === 'dashboard' || /-dashboard$/.test(r) },
     { route: 'projects', label: 'My Projects', icon: 'buildings', show: () => can('project.view.own', 'project.view.assigned', 'project.view.all'),
-      children: [['projects', 'All Projects'], ['projects/active', 'Active'], ['projects/completed', 'Completed'], ['projects/archived', 'Archived']] },
-    { route: 'blocks', label: 'Buy a Block', icon: 'bag-plus', show: () => can('block.purchase', 'block.manage') },
+      children: [['projects', 'All Projects'], ['projects/requests', 'Requests'], ['projects/active', 'Active'], ['projects/completed', 'Completed'], ['projects/archived', 'Closed']] },
+    { route: 'blocks', label: 'Services', icon: 'grid-3x3-gap', show: () => can('block.purchase', 'block.manage') },
+    { route: 'quotations', label: 'Quotations', icon: 'file-earmark-text', show: () => can('finance.view.own', 'finance.view.all', 'quotation.manage') },
+    { route: 'messages', label: 'Messages', icon: 'chat-dots', show: () => true },
     { route: 'subscription', label: 'Subscription', icon: 'patch-check', show: () => can('block.purchase') },
     { route: 'monitoring', label: 'Project Monitoring', icon: 'camera-video', show: () => can('project.view.own', 'project.view.assigned', 'project.view.all') },
     { route: 'cameras', label: 'Live Cameras', icon: 'camera-reels', show: () => can('project.view.own', 'project.view.assigned', 'project.view.all', 'property.view.own', 'property.view.all') },
@@ -25,11 +27,13 @@ const App = (() => {
     { route: 'invoices', label: 'Finance', icon: 'cash-stack', show: () => can('finance.view.own', 'finance.view.all'),
       children: [['invoices', 'Invoices'], ['payments', 'Payments'], ['receipts', 'Receipts']] },
     { route: 'property', label: 'Property Management', icon: 'house-door', show: () => can('property.view.own', 'property.view.all', 'property.manage') },
+    { route: 'complaints', label: 'Complaints', icon: 'exclamation-diamond', show: () => true },
     { route: 'notifications', label: 'Notifications', icon: 'bell', show: () => true },
     { route: 'reports', label: 'Reports', icon: 'bar-chart-line', show: () => can('report.view.own', 'report.view.assigned', 'report.view.all', 'report.view.property', 'finance.view.own', 'finance.view.all', 'property.view.own', 'audit.view') },
     { section: 'Account' },
     { route: 'profile', label: 'Profile', icon: 'person-circle', show: () => true },
     { route: 'settings', label: 'Settings', icon: 'gear', show: () => true },
+    { route: 'professionals', label: 'Professionals', icon: 'person-badge', show: () => can('professional.manage') },
     { route: 'admin', label: 'Administration', icon: 'shield-lock', show: () => can('user.manage', 'system.manage', 'block.manage', 'audit.view', 'config.view', 'subscription.manage') }
   ];
 
@@ -56,10 +60,14 @@ const App = (() => {
     reports: (el, args) => Reports.render(el, args[0]),
     admin: (el, args) => Admin.render(el, args[0], args[1]),
     cameras: (el) => Cameras.renderWall(el),
-    subscription: (el) => Subscription.render(el)
+    subscription: (el) => Subscription.render(el),
+    quotations: (el) => Quotations.renderPage(el),
+    messages: (el, args) => Messages.renderPage(el, args[0]),
+    complaints: (el, args) => Complaints.renderPage(el, args[0]),
+    professionals: (el) => Professionals.renderPage(el)
   };
 
-  const TITLES = { 'client-dashboard': 'My Dashboard', 'staff-dashboard': 'Staff Dashboard', 'admin-dashboard': 'Admin Dashboard', 'system-dashboard': 'System Admin Dashboard', invoices: 'Invoices', payments: 'Payments', receipts: 'Receipts', projects: 'My Projects', project: 'Project', monitoring: 'Project Monitoring', documents: 'Documents', finance: 'Finance', property: 'Property Management', propertyOne: 'Property', blocks: 'Buy a Block', notifications: 'Notifications', profile: 'Profile', settings: 'Settings', reports: 'Reports', admin: 'Administration', cameras: 'Live Cameras', subscription: 'Subscription' };
+  const TITLES = { 'client-dashboard': 'My Dashboard', 'staff-dashboard': 'Staff Dashboard', 'admin-dashboard': 'Admin Dashboard', 'system-dashboard': 'System Admin Dashboard', invoices: 'Invoices', payments: 'Payments', receipts: 'Receipts', projects: 'My Projects', project: 'Project', monitoring: 'Project Monitoring', documents: 'Documents', finance: 'Finance', property: 'Property Management', propertyOne: 'Property', blocks: 'Services', quotations: 'Quotations', messages: 'Messages', complaints: 'Complaints', professionals: 'Professionals', notifications: 'Notifications', profile: 'Profile', settings: 'Settings', reports: 'Reports', admin: 'Administration', cameras: 'Live Cameras', subscription: 'Subscription' };
 
   /**
    * Tables each page shows. When one changes on the server the page reloads
@@ -69,12 +77,13 @@ const App = (() => {
   const PROJECT_TAB_LIVE = {
     overview: ['PROJECTS', 'PROJECT_STAGES', 'PROJECT_UPDATES', 'PROJECT_MEDIA', 'INVOICES', 'PAYMENTS', 'MATERIAL_ORDERS'],
     details: ['BLOCK_DETAILS', 'DOCUMENTS'], stages: ['PROJECTS', 'PROJECT_STAGES'], media: ['PROJECT_MEDIA'], updates: ['PROJECT_UPDATES'], documents: ['DOCUMENTS'],
-    finance: ['INVOICES', 'PAYMENTS', 'RECEIPTS'], materials: ['MATERIAL_ORDERS'], team: ['PROJECT_MEMBERS']
+    finance: ['INVOICES', 'PAYMENTS', 'RECEIPTS', 'REFUNDS'], materials: ['MATERIAL_ORDERS'], team: ['PROJECT_MEMBERS', 'PROJECT_PROFESSIONALS'],
+    quotations: ['QUOTATIONS'], expenses: ['EXPENSES'], messages: ['CONVERSATION_MESSAGES'], reports: ['BUSINESS_REPORTS']
   };
   const PROPERTY_LIVE = ['PROPERTIES', 'PROPERTY_UNITS', 'TENANTS', 'RENT_PAYMENTS', 'MAINTENANCE'];
   function liveKeys(r, args) {
     switch (r) {
-      case 'client-dashboard': case 'staff-dashboard': return ['PROJECTS', 'PROJECT_STAGES', 'PROJECT_UPDATES', 'INVOICES', 'PAYMENTS', 'MATERIAL_ORDERS', 'MAINTENANCE', 'RENT_PAYMENTS'];
+      case 'client-dashboard': case 'staff-dashboard': return ['PROJECTS', 'PROJECT_STAGES', 'PROJECT_UPDATES', 'INVOICES', 'PAYMENTS', 'MATERIAL_ORDERS', 'MAINTENANCE', 'RENT_PAYMENTS', 'QUOTATIONS', 'EXPENSES', 'COMPLAINTS', 'CONVERSATION_MESSAGES'];
       case 'admin-dashboard': return ['USERS', 'PROJECTS', 'SUBSCRIPTIONS', 'SUBSCRIPTION_PAYMENTS', 'INVOICES', 'CONTACT_MESSAGES'];
       case 'invoices': case 'payments': case 'receipts':
       case 'projects': case 'monitoring': return ['PROJECTS', 'PROJECT_STAGES', 'PROJECT_MEMBERS'];
@@ -84,6 +93,10 @@ const App = (() => {
       case 'property': return PROPERTY_LIVE;
       case 'propertyOne': return args[1] === 'cameras' ? [] : PROPERTY_LIVE;
       case 'notifications': return ['NOTIFICATIONS'];
+      case 'quotations': return ['QUOTATIONS'];
+      case 'messages': return ['CONVERSATIONS', 'CONVERSATION_MESSAGES'];
+      case 'complaints': return ['COMPLAINTS', 'COMPLAINT_NOTES'];
+      case 'professionals': return ['PROFESSIONALS', 'PROJECT_PROFESSIONALS'];
       case 'subscription': return ['SUBSCRIPTIONS', 'SUBSCRIPTION_PAYMENTS', 'SUBSCRIPTION_PLANS'];
       case 'admin': return ({ users: ['USERS', 'USER_ROLES'], roles: ['ROLES', 'USER_ROLES'], blocks: ['BLOCKS', 'BLOCK_FIELDS'], subscriptions: ['SUBSCRIPTION_PLANS', 'SUBSCRIPTIONS', 'SUBSCRIPTION_PAYMENTS', 'ACTIVATION_KEYS'], website: ['GALLERY_IMAGES', 'CONTACT_MESSAGES'], projects: ['PROJECTS', 'PROJECT_STAGES'], audit: ['AUDIT_LOG'] })[args[0] || 'users'] || [];
       default: return [];
@@ -147,9 +160,10 @@ const App = (() => {
 
     const mobile = [
       ['dashboard', 'Home', 'grid-1x2'],
+      can('block.purchase') ? ['blocks', 'Services', 'grid-3x3-gap'] : null,
       ['projects', 'Projects', 'buildings'],
-      can('block.purchase', 'block.manage') ? ['blocks', 'Buy', 'bag-plus'] : null,
-      ['notifications', 'Alerts', 'bell']
+      ['messages', 'Messages', 'chat-dots'],
+      can('block.purchase') ? null : ['notifications', 'Alerts', 'bell']
     ].filter(Boolean).filter(([r]) => navAllowed(r));
     document.getElementById('bt-mobile-nav').innerHTML = mobile.map(([r, l, i]) =>
       html`<a href="${Pages.href(r, user)}" ${raw((r === 'dashboard' ? /-dashboard$/.test(activeRoute) : activeRoute.split('/')[0] === r) ? 'aria-current="page"' : '')}><i class="bi bi-${i}" aria-hidden="true"></i>${l}</a>`).join('') +

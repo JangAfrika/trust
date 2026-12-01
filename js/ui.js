@@ -1,5 +1,5 @@
 /**
- * Balance Trust — global UI components: toasts, modals, confirm dialogs,
+ * Trust Balance — global UI components: toasts, modals, confirm dialogs,
  * loading/empty/error states, badges, progress bars and cards.
  * Components return HTML strings built with Utils.html (auto-escaped).
  */
@@ -145,10 +145,10 @@ const UI = (() => {
 
   /* ---------- StatusBadge ---------- */
   const STATUS_STYLES = {
-    success: { match: /^(active|completed|approved|paid|verified|closed|received|delivered|occupied)$/i, icon: 'check-circle' },
-    warning: { match: /^(awaiting|pending|in progress|registered|assigned|submitted|partially|due|ordered|issued|overdue)/i, icon: 'hourglass-split' },
-    danger: { match: /^(rejected|delayed|suspended|cancelled|failed|offline|revoked)$/i, icon: 'x-circle' },
-    neutral: { match: /^(not started|not ordered|draft|archived|inactive|superseded|vacant|unavailable|ended|removed)$/i, icon: 'dash-circle' }
+    success: { match: /^(active|completed|approved|approved and assigned|accepted|paid|verified|closed|received|delivered|occupied|resolved|published|consent given)$/i, icon: 'check-circle' },
+    warning: { match: /^(awaiting|pending|in progress|registered|assigned|submitted|partially|partly|due|ordered|issued|overdue|under review|under investigation|inspection|quotation|clarification|queried|open)/i, icon: 'hourglass-split' },
+    danger: { match: /^(rejected|delayed|suspended|cancelled|failed|offline|revoked|disputed|declined|concern raised|refunded|urgent|high priority|no consent)$/i, icon: 'x-circle' },
+    neutral: { match: /^(not started|not ordered|draft|archived|inactive|superseded|vacant|unavailable|ended|removed|withdrawn|revised)$/i, icon: 'dash-circle' }
   };
 
   function statusBadge(status) {

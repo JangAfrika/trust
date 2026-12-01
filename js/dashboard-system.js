@@ -1,5 +1,5 @@
 /**
- * Balance Trust — the system administrator's dashboard
+ * Trust Balance — the system administrator's dashboard
  * (system-admin-dashboard.html): is the system set up, healthy, backed up
  * and secure. The full health check is in Administration → System.
  */

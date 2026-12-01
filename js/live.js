@@ -1,5 +1,5 @@
 /**
- * Balance Trust — live updates.
+ * Trust Balance — live updates.
  *
  * Apps Script cannot push to the browser, so while the app is open and the
  * tab visible it asks the server every few seconds whether any list on the
