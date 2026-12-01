@@ -147,6 +147,8 @@ h3 { font-size: 1.0625rem; }
   transition: opacity 0.25s ease;
 }
 .bt-splash.is-hidden { opacity: 0; pointer-events: none; }
+.bt-warm body[data-page="app"] .bt-splash { display: none; }
+.bt-warm body[data-page="app"] #bt-app-root[hidden] { display: grid !important; }
 .bt-splash__inner { display: flex; flex-direction: column; align-items: center; gap: var(--bt-space-4); }
 
 /* ---------- Brand mark ----------
