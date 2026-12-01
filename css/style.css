@@ -1,4 +1,4 @@
-/* Balance Trust — design tokens and base styles.
+/* Trust Balance — design tokens and base styles.
    Brand colours are provisional until the official logo is supplied; adjust
    the --bt-* tokens only, every component reads from them. */
 
@@ -86,7 +86,7 @@ h3 { font-size: 1.0625rem; }
 .text-muted { color: var(--bt-text-muted) !important; }
 .visually-hidden-focusable:focus { position: fixed; top: 0.5rem; left: 0.5rem; z-index: 2000; background: var(--bt-white); padding: 0.5rem 1rem; border-radius: var(--bt-radius); }
 
-/* Buttons: Bootstrap structure, Balance Trust look */
+/* Buttons: Bootstrap structure, Trust Balance look */
 .btn {
   --bs-btn-font-weight: 600;
   --bs-btn-padding-y: 0.5rem;

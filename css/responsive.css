@@ -1,4 +1,4 @@
-/* Balance Trust — responsive layout. Mobile gets its own navigation pattern
+/* Trust Balance — responsive layout. Mobile gets its own navigation pattern
    (bottom bar + slide-in drawer), not a shrunken desktop. */
 
 @media (min-width: 1600px) {
