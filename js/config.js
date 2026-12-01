@@ -7,7 +7,7 @@ const APP_CONFIG = Object.freeze({
   appName: 'Trust Balance',
   shortName: 'TB',
   version: '1.0.0',
-  apiUrl: 'YOUR_APPS_SCRIPT_WEB_APP_URL',
+  apiUrl: 'https://script.google.com/macros/s/AKfycbxtaIU0xY0SxtYRvb8csr3-DA7FlBfYRIsfNEPO_Ph7LyEqdi-SK-Z8xGA2H-KmjeM5ow/exec',
   requestTimeoutMs: 30000,
   uploadTimeoutMs: 180000,
   // Must not exceed MAX_UPLOAD_MB in the backend (Script Properties).
