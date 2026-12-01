@@ -1,7 +1,7 @@
 {
-  "name": "Balance Trust",
-  "short_name": "Balance Trust",
-  "description": "Construction, project monitoring, financial accountability and property management.",
+  "name": "Trust Balance",
+  "short_name": "Trust Balance",
+  "description": "Your trusted representative for property, construction, business and errands. Your Trust. Our Responsibility. Your Peace of Mind.",
   "id": "./",
   "start_url": "login.html",
   "scope": "./",
