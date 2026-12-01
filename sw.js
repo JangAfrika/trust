@@ -12,7 +12,7 @@
  * them up promptly (they also refresh on their own, because the app's own
  * files are fetched from the network first whenever it is reachable).
  */
-const VERSION = 'bt-v8';
+const VERSION = 'bt-v9';
 const SHELL = `${VERSION}-shell`;
 const CDN = `${VERSION}-cdn`;
 
